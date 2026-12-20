@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="tk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>TEHNIKA BAZARY — ABE</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#0f172a;--muted:#64748b;--primary:#0f766e;--primary-dark:#115e59;--accent:#f59e0b;--border:#e2e8f0}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);padding-bottom:70px}
+body.has-cart{padding-bottom:132px}
+.hidden{display:none!important}
+header{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,var(--primary-dark),var(--primary));color:#fff;padding:12px 14px;box-shadow:0 2px 10px rgba(0,0,0,.12)}
+.header-top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0}
+.abe-badge{width:44px;height:44px;border-radius:50%;background:var(--accent);color:var(--ink);font-weight:900;font-size:13px;display:grid;place-items:center;flex-shrink:0;border:2px solid rgba(255,255,255,.85)}
+.brand h1{margin:0;font-size:16px;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand p{margin:2px 0 0;font-size:12px;opacity:.9}
+.hdr-btn{border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;cursor:pointer}
+main{max-width:920px;margin:0 auto;padding:12px}
+.toolbar{display:grid;gap:10px;margin-bottom:12px}
+.search-input,.field{width:100%;padding:11px 13px;border-radius:12px;border:1px solid var(--border);background:var(--card);font-size:14px}
+.field{margin-bottom:10px;border-radius:10px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:12px}
+.seg-row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.seg-btn{padding:9px 8px;border-radius:10px;border:1px solid var(--border);background:#f8fafc;font-weight:700;font-size:13px;cursor:pointer}
+.seg-btn.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+.cats{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:12px}
+.cat-btn{padding:7px 12px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
+.cat-btn.active{background:var(--ink);color:#fff;border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.prod{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.prod-img{width:100%;height:112px;object-fit:cover;border-radius:10px;background:#e2e8f0}
+.prod-title{font-size:14px;font-weight:700;margin:0}
+.prod-meta{font-size:12px;color:var(--muted)}
+.prod-price{font-size:14px;font-weight:800;color:var(--primary-dark)}
+.add-btn{margin-top:auto;width:100%;padding:9px;border:none;border-radius:10px;background:var(--accent);color:var(--ink);font-weight:800;cursor:pointer}
+.add-btn:disabled{background:#e2e8f0;color:var(--muted);cursor:not-allowed}
+.cart-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border)}
+.qty-ctrl{display:flex;align-items:center;gap:6px}
+.qty-ctrl button{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:#fff;font-weight:700;cursor:pointer}
+.info-label{font-size:11px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.info-val{font-size:16px;font-weight:800;margin-top:2px}
+.btn-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.btn{padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#fff;font-weight:700;cursor:pointer;text-decoration:none;color:var(--ink);font-size:13px}
+.btn.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+.btn.accent{background:var(--accent);color:var(--ink);border-color:var(--accent)}
+.float-cart{position:fixed;left:12px;right:12px;bottom:68px;z-index:15;max-width:896px;margin:0 auto;background:var(--ink);color:#fff;border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+nav.bottom-nav{position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid var(--border);display:grid;grid-template-columns:repeat(3,1fr)}
+nav.bottom-nav button{padding:12px 6px;border:none;background:transparent;font-weight:700;font-size:13px;color:var(--muted);cursor:pointer}
+nav.bottom-nav button.active{color:var(--primary-dark);background:#f0fdfa}
+.modal-backdrop{position:fixed;inset:0;z-index:40;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center;padding:14px}
+.modal{width:100%;max-width:480px;max-height:88vh;overflow-y:auto;background:#fff;border-radius:16px;padding:16px}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.stock-row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px}.stock-row{cursor:pointer}.stock-row b{white-space:nowrap;visibility:hidden}.stock-row.open b{visibility:visible}.stock-row.low span,.stock-row.low.open b{color:#dc2626}.stock-row.out{opacity:.6}.hdr-btn:disabled{opacity:.6}
+.header-top>div:last-child{display:flex;flex-direction:column;align-items:stretch;gap:6px;flex-shrink:0;margin-left:auto}
+.header-top>div:last-child .hdr-btn{margin:0!important;white-space:nowrap;text-align:center}
+.brand>div:last-child{min-width:0}
+.new-badge{display:inline-block;background:#dc2626;color:#fff;font-size:10px;font-weight:800;padding:2px 6px;border-radius:6px;vertical-align:middle}
+.qty-info{display:none}.prod.show-qty .qty-info,.qty-info.out{display:inline}.prod.show-qty .qty-hint{display:none}.qty-hint{color:var(--primary)}
+.toast{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:60;background:var(--ink);color:#fff;padding:9px 14px;border-radius:999px;font-size:13px;font-weight:700;max-width:90vw;text-align:center}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <div class="brand">
+      <div class="abe-badge">ABE</div>
+      <div><h1>TEHNIKA BAZARY</h1><p id="hdrCity">Türkmenabat şäheri</p></div>
+    </div>
+    <div>
+      <button id="hdrRefreshBtn" class="hdr-btn" type="button" onclick="refreshFromSheets()" style="margin-right:6px">↻ Obnowit</button><button class="hdr-btn" type="button" onclick="openAdminLogin()">🔒 Admin</button>
+    </div>
+  </div>
+</header>
+<div id="toast" class="toast hidden"></div>
+
+<main>
+  <section id="tab-catalog">
+    <div class="toolbar">
+      <input id="searchInput" class="search-input" type="search" placeholder="Haryt gözle (meselem: LG, Samsung, Beko)..." oninput="renderProducts()" />
+      <div class="card">
+        <div class="info-label">Baha görkezilişi:</div>
+        <div class="seg-row">
+          <button class="seg-btn" data-mode="TMT" onclick="setDisplayMode('TMT')">Diňe TMT</button>
+          <button class="seg-btn" data-mode="USD" onclick="setDisplayMode('USD')">Diňe $</button>
+          <button class="seg-btn" data-mode="BOTH" onclick="setDisplayMode('BOTH')">TMT + $</button>
+        </div>
+      </div>
+    </div>
+    <div id="catBar" class="cats"></div>
+    <div id="productGrid" class="grid"></div>
+  </section>
+
+  <section id="tab-cart" class="hidden">
+    <div class="card">
+      <h2 style="margin:0 0 8px;">Sebet</h2>
+      <div id="cartItems"></div>
+      <div id="cartTotal" style="font-size:17px;font-weight:800;margin-top:12px;"></div>
+      <div class="btn-row">
+        <button class="btn accent" onclick="openOrderModal()">Zakaz et</button>
+        <button class="btn" onclick="clearCart()">Sebedi arassala</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-address" class="hidden">
+    <div class="card" style="margin-bottom:12px;">
+      <div class="info-label">Salgy</div>
+      <div class="info-val" id="addrText"></div>
+      <div class="btn-row"><button class="btn primary" onclick="copyText(state.settings.address,'Salgy göçürildi')">Salgyny göçür</button></div>
+    </div>
+    <div class="card" style="margin-bottom:12px;">
+      <div class="info-label">Iş wagty</div>
+      <div class="info-val" id="hoursText"></div>
+    </div>
+    <div class="card">
+      <div class="info-label">Habarlaşmak üçin telefon belgileri</div>
+      <div style="margin-top:10px;">
+        <div class="info-val">+993 65 34 65 47</div>
+        <div class="btn-row">
+          <a class="btn primary" href="tel:+99365346547">Jaň et</a>
+          <a class="btn" href="sms:+99365346547">SMS ugrat</a>
+          <button class="btn" onclick="copyText('+993 65 34 65 47','Nomur göçürildi')">Nomury göçür</button>
+        </div>
+      </div>
+      <div style="margin-top:16px;">
+        <div class="info-val">+993 64 21 82 86</div>
+        <div class="btn-row">
+          <a class="btn primary" href="tel:+99364218286">Jaň et</a>
+          <a class="btn" href="sms:+99364218286">SMS ugrat</a>
+          <button class="btn" onclick="copyText('+993 64 21 82 86','Nomur göçürildi')">Nomury göçür</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="floatCart" class="float-cart hidden">
+  <div>
+    <div style="font-size:12px;opacity:.85;">Sebetdäki haryt: <span id="floatCount">0</span></div>
+    <div id="floatTotal" style="font-size:16px;font-weight:800;"></div>
+  </div>
+  <div style="display:flex;gap:8px;">
+    <button class="btn" onclick="switchTab('cart')">Sebet</button>
+    <button class="btn accent" onclick="openOrderModal()">Zakaz et</button>
+  </div>
+</div>
+
+<nav class="bottom-nav">
+  <button id="nav-catalog" class="active" onclick="switchTab('catalog')">Katalog</button>
+  <button id="nav-cart" onclick="switchTab('cart')">Sebet (<span id="navCartCount">0</span>)</button>
+  <button id="nav-address" onclick="switchTab('address')">Salgymyz</button>
+</nav>
+
+<div id="orderModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-head"><h3 style="margin:0;">Sargyt ugratmak</h3><button class="btn" onclick="closeModal('orderModal')">✕</button></div>
+    <input id="custName" class="field" type="text" placeholder="Adyňyz" oninput="refreshOrderText()" />
+    <input id="custPhone" class="field" type="tel" placeholder="Telefon belgiňiz" oninput="refreshOrderText()" />
+    <textarea id="orderSummary" class="field" rows="8" readonly></textarea>
+    <div class="btn-row">
+      <button class="btn primary" onclick="copyText(document.getElementById('orderSummary').value,'Sargyt teksti göçürildi')">Sargyt tekstini göçür (Imo üçin)</button>
+      <a id="smsLink" class="btn accent" href="sms:+99365346547">SMS bilen ugrat</a>
+      <a class="btn" href="tel:+99365346547">Jaň et</a>
+    </div>
+  </div>
+</div>
+
+<div id="adminLoginModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-head"><h3 style="margin:0;">Admin girişi</h3><button class="btn" onclick="closeModal('adminLoginModal')">✕</button></div>
+    <input id="adminPassInput" class="field" type="password" placeholder="Admin kody" />
+    <button class="btn primary" style="width:100%;" onclick="checkAdminPass()">Girmek</button>
+  </div>
+</div>
+
+<div id="adminModal" class="modal-backdrop hidden">
+  <div class="modal">
+    <div class="modal-head"><h3 style="margin:0;">Admin paneli — ABE</h3><button class="btn" onclick="closeModal('adminModal')">✕</button></div>
+    <div class="info-label">Google Sheets CSV URL</div>
+    <input id="csvUrlInput" class="field" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" />
+    <div class="btn-row" style="margin-bottom:12px;">
+      <button class="btn" onclick="saveCsvUrl()">Salgyny ýatda sakla</button>
+      <button id="refreshBtn" class="btn primary" onclick="refreshFromSheets()">Google Sheets-den täzele</button>
+    </div>
+    <div id="syncStatus" style="font-size:12px;color:var(--muted);margin-bottom:12px;"></div>
+    <div class="info-label">Ammardaky harytlar</div>
+    <input id="stockSearch" class="field" type="search" placeholder="Ammardan gözle..." oninput="renderAdminStock()" style="margin:6px 0;" />
+    <div id="adminStock" style="margin-bottom:14px;max-height:280px;overflow-y:auto;"></div>
+    <div class="info-label">USD / TMT kursy</div>
+    <input id="rateInput" class="field" type="number" step="0.01" />
+    <div class="info-label">Salgy</div>
+    <input id="addressInput" class="field" type="text" />
+    <div class="info-label">Iş wagty</div>
+    <input id="hoursInput" class="field" type="text" />
+    <div class="info-label">Täze admin kody (üýtgetmek islemeseňiz boş goýuň)</div>
+    <input id="newCodeInput" class="field" type="password" />
+    <button class="btn accent" style="width:100%;" onclick="saveSettings()">Sazlamalary ýatda sakla</button>
+  </div>
+</div>
+
+<script>
+const DEFAULT_SHEETS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQi333--TO1TiVBqn9pZMAu56gGgE4J-zHciNRhV4CFQ5g8oaDdOVDluCnessc-6-itwDz5typxWV4i/pub?gid=761711274&single=true&output=csv"; // Publish to web -> CSV salgysyny şu ýere goýuň
+const DEFAULT_ADMIN_CODE = "1234"; // Ilkinji girişden soň admin panelinde üýtgediň!
+const STORAGE_KEY = "abe_tehnika_state_v1";
+const DEFAULT_PRODUCTS = [
+  {id:"tv-lg-55",name:'LG 55" Smart TV',category:"Telewizor",priceUsd:450,qty:6,image:"surats/lg55.jpg",status:"Bar"},
+  {id:"tv-sam-43",name:'Samsung 43" Full HD TV',category:"Telewizor",priceUsd:310,qty:8,image:"surats/samsung43.jpg",status:"Bar"},
+  {id:"wm-lg-7",name:"LG 7 kg Direct Drive",category:"Kir ýuwýan",priceUsd:380,qty:5,image:"surats/lg7kg.jpg",status:"Bar"},
+  {id:"fr-beko-320",name:"Beko No-Frost 320L",category:"Sowadyjy",priceUsd:490,qty:4,image:"surats/beko320.jpg",status:"Bar"},
+  {id:"fz-hyundai-200",name:"Hyundai 200L Doňduryjy",category:"Doňduryjy",priceUsd:280,qty:6,image:"surats/hyundai200.jpg",status:"Bar"}
+];
+let state = {
+  displayMode:"TMT", activeCategory:"Hemmesi", products:DEFAULT_PRODUCTS, cart:{},
+  csvUrl:DEFAULT_SHEETS_CSV_URL, lastSync:"", adminCode:DEFAULT_ADMIN_CODE, knownIds:null, newMap:{},
+  settings:{address:"Türkmenabat şäheri",hours:"Her gün: 08:00 – 18:00",rate:19.5}
+};
+
+// XSS-den goranmak üçin: HTML we atribut belgilerini ekranlaýar
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+let isAdmin=false; // diňe admin giren wagty true, sahypa täzelenende ýene false
+function $(id){return document.getElementById(id)}
+function findProduct(id){return state.products.find(p=>p.id===id)}
+// Täze haryt: status "Täze" bolsa ýa-da soňky 7 günde goşulan bolsa
+function isNew(p){
+  if(/^(täze|taze|new)$/i.test(p.status||""))return true;
+  const t=(state.newMap||{})[p.id];
+  return !!t&&Date.now()-t<7*864e5;
+}
+function inStock(p){return Number(p.qty)>0 && !/^(ýok|yok|no)$/i.test(p.status||"")}
+
+function loadState(){
+  try{
+    const raw=localStorage.getItem(STORAGE_KEY);
+    if(raw){
+      const s=JSON.parse(raw);
+      state={...state,...s,settings:{...state.settings,...(s.settings||{})},
+        products:Array.isArray(s.products)&&s.products.length?s.products:DEFAULT_PRODUCTS,
+        cart:s.cart&&typeof s.cart==="object"?s.cart:{}};
+    }
+  }catch(e){}
+}
+function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))}catch(e){}}
+
+function showToast(msg){
+  const el=$("toast");el.textContent=msg;el.classList.remove("hidden");
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer=setTimeout(()=>el.classList.add("hidden"),2400);
+}
+function formatPrice(usd){
+  const rate=Number(state.settings.rate)||19.5;
+  const tmt=Math.round(Number(usd)*rate);
+  if(state.displayMode==="USD")return `$${Number(usd).toFixed(0)}`;
+  if(state.displayMode==="BOTH")return `${tmt.toLocaleString()} TMT ($${Number(usd).toFixed(0)})`;
+  return `${tmt.toLocaleString()} TMT`;
+}
+function setDisplayMode(m){state.displayMode=m;saveState();updateModeButtons();renderProducts();renderCart();updateCartUI()}
+function updateModeButtons(){document.querySelectorAll(".seg-btn").forEach(b=>b.classList.toggle("active",b.dataset.mode===state.displayMode))}
+function switchTab(tab){
+  ["catalog","cart","address"].forEach(t=>{
+    $("tab-"+t).classList.toggle("hidden",t!==tab);
+    $("nav-"+t).classList.toggle("active",t===tab);
+  });
+  if(tab==="cart")renderCart();
+  updateCartUI();
+  window.scrollTo(0,0);
+}
+
+function renderCategories(){
+  const cats=["Hemmesi",...(state.products.some(isNew)?["Täze"]:[]),...new Set(state.products.map(p=>p.category).filter(Boolean))];
+  if(!cats.includes(state.activeCategory))state.activeCategory="Hemmesi";
+  $("catBar").innerHTML=cats.map(c=>`<button class="cat-btn ${c===state.activeCategory?"active":""}" data-cat="${esc(c)}">${esc(c)}</button>`).join("");
+}
+$("catBar").addEventListener("click",e=>{
+  const b=e.target.closest(".cat-btn");if(!b)return;
+  state.activeCategory=b.dataset.cat;renderCategories();renderProducts();
+});
+$("productGrid").addEventListener("click",e=>{
+  const b=e.target.closest(".add-btn");
+  if(b){if(!b.disabled)addToCart(b.dataset.id);return}
+  const c=e.target.closest(".prod");if(c&&isAdmin)c.classList.toggle("show-qty");
+});
+$("cartItems").addEventListener("click",e=>{
+  const b=e.target.closest("button[data-d]");if(b)changeQty(b.dataset.id,Number(b.dataset.d));
+});
+
+function renderProducts(){
+  const q=($("searchInput").value||"").trim().toLowerCase();
+  const list=state.products.filter(p=>{
+    const okCat=state.activeCategory==="Hemmesi"||(state.activeCategory==="Täze"?isNew(p):p.category===state.activeCategory);
+    const okQ=!q||p.name.toLowerCase().includes(q)||(p.category||"").toLowerCase().includes(q);
+    return okCat&&okQ;
+  });
+  $("productGrid").innerHTML=list.map(p=>{
+    const ok=inStock(p);
+    return `<div class="prod">
+      <img class="prod-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" onerror="this.style.visibility='hidden'" />
+      <div class="prod-title">${isNew(p)?'<span class="new-badge">Täze</span> ':""}${esc(p.name)}</div>
+      <div class="prod-meta">${esc(p.category)}${ok?(isAdmin?`<span class="qty-info"> • Sany: ${Number(p.qty)}</span><span class="qty-hint"> • sanyny görmek üçin bas</span>`:""):`<span class="qty-info out"> • Ýok</span>`}</div>
+      <div class="prod-price">${formatPrice(p.priceUsd)}</div>
+      <button class="add-btn" data-id="${esc(p.id)}" ${ok?"":"disabled"}>${ok?"+ Sebede goş":"Ammarda ýok"}</button>
+    </div>`;
+  }).join("")||"<p>Haryt tapylmady.</p>";
+}
+
+function addToCart(id){
+  const p=findProduct(id);if(!p)return;
+  const cur=state.cart[id]||0;
+  if(cur>=Number(p.qty)){showToast("Ammarda başga ýok");return}
+  state.cart[id]=cur+1;
+  saveState();updateCartUI();showToast("Sebede goşuldy");
+}
+function changeQty(id,d){
+  const p=findProduct(id);
+  const next=(state.cart[id]||0)+d;
+  if(next<=0)delete state.cart[id];
+  else if(p&&next>Number(p.qty)){showToast("Ammarda başga ýok");return}
+  else state.cart[id]=next;
+  saveState();updateCartUI();renderCart();
+}
+function clearCart(){state.cart={};saveState();updateCartUI();renderCart()}
+
+function cartEntries(){return Object.entries(state.cart).filter(([id,q])=>q>0&&findProduct(id))}
+function getCartTotals(){
+  let count=0,usd=0;
+  for(const [id,q] of cartEntries()){count+=q;usd+=Number(findProduct(id).priceUsd)*q}
+  return {count,usd};
+}
+function updateCartUI(){
+  const {count,usd}=getCartTotals();
+  $("floatCount").textContent=count;
+  $("navCartCount").textContent=count;
+  $("floatTotal").textContent=formatPrice(usd);
+  const onCatalog=!$("tab-catalog").classList.contains("hidden");
+  $("floatCart").classList.toggle("hidden",!(count>0&&onCatalog));
+  document.body.classList.toggle("has-cart",count>0&&onCatalog);
+}
+function renderCart(){
+  const es=cartEntries();
+  if(!es.length){
+    $("cartItems").innerHTML="<p style='color:var(--muted)'>Sebet boş.</p>";
+    $("cartTotal").textContent="";return;
+  }
+  $("cartItems").innerHTML=es.map(([id,q])=>{
+    const p=findProduct(id);
+    return `<div class="cart-item">
+      <div><div style="font-weight:700;">${esc(p.name)}</div>
+      <div style="font-size:12px;color:var(--muted);">${formatPrice(p.priceUsd*q)}</div></div>
+      <div class="qty-ctrl">
+        <button data-id="${esc(id)}" data-d="-1">-</button><span>${q}</span><button data-id="${esc(id)}" data-d="1">+</button>
+      </div></div>`;
+  }).join("");
+  $("cartTotal").textContent="Jemi: "+formatPrice(getCartTotals().usd);
+}
+
+function buildOrderText(){
+  const lines=["TEHNIKA BAZARY — ABE ("+state.settings.address+")","--------------------------------"];
+  const name=($("custName").value||"").trim(),phone=($("custPhone").value||"").trim();
+  if(name)lines.push("Ady: "+name);
+  if(phone)lines.push("Telefon: "+phone);
+  if(name||phone)lines.push("--------------------------------");
+  for(const [id,q] of cartEntries()){
+    const p=findProduct(id);
+    lines.push(`• ${p.name} x${q} — ${formatPrice(p.priceUsd*q)}`);
+  }
+  lines.push("--------------------------------","Jemi: "+formatPrice(getCartTotals().usd));
+  return lines.join("\n");
+}
+function refreshOrderText(){
+  const t=buildOrderText();
+  $("orderSummary").value=t;
+  $("smsLink").href="sms:+99365346547?&body="+encodeURIComponent(t);
+}
+function openOrderModal(){
+  if(!cartEntries().length){showToast("Sebet boş");return}
+  refreshOrderText();
+  $("orderModal").classList.remove("hidden");
+}
+async function copyText(text,msg){
+  try{
+    if(navigator.clipboard&&window.isSecureContext)await navigator.clipboard.writeText(text);
+    else{
+      const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";
+      document.body.appendChild(ta);ta.select();
+      const ok=document.execCommand("copy");ta.remove();if(!ok)throw 0;
+    }
+    showToast(msg||"Göçürildi");
+  }catch(e){showToast("Göçürip bolmady")}
+}
+
+function openAdminLogin(){$("adminPassInput").value="";$("adminLoginModal").classList.remove("hidden")}
+function checkAdminPass(){
+  if($("adminPassInput").value===(state.adminCode||DEFAULT_ADMIN_CODE)){
+    closeModal("adminLoginModal");
+    if(!isAdmin){isAdmin=true;renderProducts()}
+    $("csvUrlInput").value=state.csvUrl||"";
+    $("rateInput").value=state.settings.rate;
+    $("addressInput").value=state.settings.address;
+    $("hoursInput").value=state.settings.hours;
+    $("newCodeInput").value="";
+    $("syncStatus").textContent=state.lastSync?"Soňky täzelenme: "+state.lastSync:"Entek Google Sheets-den täzelenmedi. Oflaýn sanaw görkezilýär.";
+    renderAdminStock();
+    $("adminModal").classList.remove("hidden");
+  }else showToast("Nädogry kod");
+}
+function renderAdminStock(){
+  const all=state.products;
+  const total=all.reduce((s,p)=>s+(Number(p.qty)||0),0);
+  const f=($("stockSearch").value||"").trim().toLowerCase();
+  const ps=f?all.filter(p=>p.name.toLowerCase().includes(f)||(p.category||"").toLowerCase().includes(f)):all;
+  $("adminStock").innerHTML=`<div style="font-size:12px;color:var(--muted);margin:4px 0;position:sticky;top:0;background:#fff;">Haryt görnüşi: ${all.length} • Jemi sany: ${total}${f?" • Tapyldy: "+ps.length:""}</div>`+
+    ps.map(p=>{
+      const q=Number(p.qty)||0;
+      const cls=q<=0?"out":q<=2?"low":"";
+      return `<div class="stock-row ${cls}" onclick="this.classList.toggle('open')"><span>${esc(p.name)}</span><b>${q<=0?"Ýok":q+" sany"}</b></div>`;
+    }).join("");
+}
+function saveCsvUrl(){state.csvUrl=($("csvUrlInput").value||"").trim();saveState();showToast("CSV salgysy ýatda saklandy")}
+function saveSettings(){
+  state.settings.rate=Number($("rateInput").value)||19.5;
+  state.settings.address=($("addressInput").value||"").trim()||"Türkmenabat şäheri";
+  state.settings.hours=($("hoursInput").value||"").trim()||"Her gün: 08:00 – 18:00";
+  const nc=($("newCodeInput").value||"").trim();
+  if(nc){if(nc.length<4){showToast("Kod azyndan 4 belgi bolmaly");return}state.adminCode=nc}
+  saveState();applySettingsUI();renderProducts();renderCart();updateCartUI();
+  showToast("Sazlamalar ýatda saklandy");
+}
+function applySettingsUI(){
+  $("hdrCity").textContent=state.settings.address;
+  $("addrText").textContent=state.settings.address;
+  $("hoursText").textContent=state.settings.hours;
+}
+
+// Dogry CSV parser: dyrnak içindäki otur, \n we "" belgilerini goldaýar
+function parseCsvRows(text){
+  const rows=[];let row=[],f="",q=false;
+  text=text.replace(/^\uFEFF/,"");
+  for(let i=0;i<text.length;i++){
+    const c=text[i];
+    if(q){
+      if(c==='"'){if(text[i+1]==='"'){f+='"';i++}else q=false}
+      else f+=c;
+    }else if(c==='"')q=true;
+    else if(c===","){row.push(f);f=""}
+    else if(c==="\n"||c==="\r"){
+      if(c==="\r"&&text[i+1]==="\n")i++;
+      row.push(f);f="";
+      if(row.some(x=>x.trim()))rows.push(row);
+      row=[];
+    }else f+=c;
+  }
+  row.push(f);if(row.some(x=>x.trim()))rows.push(row);
+  return rows;
+}
+function parseCsv(text){
+  const rows=parseCsvRows(text);
+  if(rows.length<2)return [];
+  const h=rows[0].map(x=>x.trim().toLowerCase());
+  return rows.slice(1).map((cols,idx)=>{
+    const r={};h.forEach((k,i)=>r[k]=(cols[i]??"").trim());
+    return {
+      id:r.id||"item-"+idx,
+      name:r.name||r["harydyň ady"]||"",
+      category:r.category||r["kategoriýa"]||"Beýleki",
+      priceUsd:Number((r.price_usd||r.price||r["bahasy usd"]||"0").replace(",","."))||0,
+      qty:Number(r.qty||r.sany)||0,
+      image:r.image||r["surat url"]||"",
+      status:r.status||"Bar",
+      hide:/^(ýok|yok|no)$/i.test(r["görkez"]||"")
+    };
+  }).filter(p=>p.name&&!p.hide);
+}
+async function refreshFromSheets(){
+  const inp=$("csvUrlInput");
+  if(inp&&inp.value.trim()){state.csvUrl=inp.value.trim();saveState()}
+  const url=(state.csvUrl||DEFAULT_SHEETS_CSV_URL||"").trim();
+  if(!url){showToast("CSV salgysy girizilmedik");return}
+  const btn=$("refreshBtn"),hb=$("hdrRefreshBtn");btn.disabled=hb.disabled=true;btn.textContent=hb.textContent="Täzelenýär...";
+  try{
+    const res=await fetch(url,{cache:"no-store"});
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    const items=parseCsv(await res.text());
+    if(!items.length){showToast("CSV boş ýa-da sütün atlary nädogry (id,name,category,price_usd,qty,image,status)");return}
+    let added=0;
+    if(Array.isArray(state.knownIds)){
+      const old=new Set(state.knownIds);
+      items.forEach(p=>{if(!old.has(p.id)){state.newMap[p.id]=Date.now();added++}});
+    }
+    state.knownIds=items.map(p=>p.id);
+    state.products=items;
+    state.lastSync=new Date().toLocaleString("tk-TM");
+    saveState();renderCategories();renderProducts();renderCart();updateCartUI();
+    $("syncStatus").textContent="Soňky täzelenme: "+state.lastSync;
+    renderAdminStock();
+    showToast(added?added+" täze haryt goşuldy":"Bahalar we san täzelendi");
+  }catch(e){showToast("Baglanyşyk ýok — oflaýn sanaw")}
+  finally{btn.disabled=hb.disabled=false;btn.textContent="Google Sheets-den täzele";hb.textContent="↻ Obnowit"}
+}
+function closeModal(id){$(id).classList.add("hidden")}
+
+loadState();
+applySettingsUI();updateModeButtons();renderCategories();renderProducts();updateCartUI();
+if(state.csvUrl||DEFAULT_SHEETS_CSV_URL)refreshFromSheets();
+</script>
+</body>
+</html>
