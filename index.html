@@ -4,6 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>TEHNIKA BAZARY — ABE</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
 :root{--bg:#f4f6f8;--card:#fff;--ink:#0f172a;--muted:#64748b;--primary:#0f766e;--primary-dark:#115e59;--accent:#f59e0b;--border:#e2e8f0}
 *{box-sizing:border-box}
@@ -69,7 +70,7 @@ nav.bottom-nav button.active{color:var(--primary-dark);background:#f0fdfa}
       <div><h1>TEHNIKA BAZARY</h1><p id="hdrCity">Türkmenabat şäheri</p></div>
     </div>
     <div>
-      <button id="hdrRefreshBtn" class="hdr-btn" type="button" onclick="refreshFromSheets()" style="margin-right:6px">↻ Obnowit</button><button class="hdr-btn" type="button" onclick="openAdminLogin()">🔒 Admin</button>
+      <button id="hdrRefreshBtn" class="hdr-btn" type="button" onclick="refreshCatalog()" style="margin-right:6px">↻ Obnowit</button><button class="hdr-btn" type="button" onclick="openAdminLogin()">🔒 Admin</button>
     </div>
   </div>
 </header>
@@ -78,7 +79,7 @@ nav.bottom-nav button.active{color:var(--primary-dark);background:#f0fdfa}
 <main>
   <section id="tab-catalog">
     <div class="toolbar">
-      <input id="searchInput" class="search-input" type="search" placeholder="Haryt gözle (meselem: LG, Samsung, Beko)..." oninput="renderProducts()" />
+      <input id="searchInput" class="search-input" type="search" placeholder="Haryt gözle (meselem: LG, Samsung, Beko)..." oninput="shown=PAGE;renderProducts()" />
       <div class="card">
         <div class="info-label">Baha görkezilişi:</div>
         <div class="seg-row">
@@ -90,6 +91,7 @@ nav.bottom-nav button.active{color:var(--primary-dark);background:#f0fdfa}
     </div>
     <div id="catBar" class="cats"></div>
     <div id="productGrid" class="grid"></div>
+    <button id="moreBtn" class="btn primary hidden" style="width:100%;margin-top:12px;padding:12px" onclick="shown+=PAGE;renderProducts()">Ýene görkez</button>
   </section>
 
   <section id="tab-cart" class="hidden">
@@ -178,16 +180,25 @@ nav.bottom-nav button.active{color:var(--primary-dark);background:#f0fdfa}
 <div id="adminModal" class="modal-backdrop hidden">
   <div class="modal">
     <div class="modal-head"><h3 style="margin:0;">Admin paneli — ABE</h3><button class="btn" onclick="closeModal('adminModal')">✕</button></div>
-    <div class="info-label">Google Sheets CSV URL</div>
-    <input id="csvUrlInput" class="field" type="url" placeholder="https://docs.google.com/spreadsheets/d/.../pub?output=csv" />
+
+    <div class="info-label">Telefondan Excel (.xlsx/.xls) ýa-da CSV saýlap täzele</div>
+    <input id="localFileInput" class="field" type="file" accept=".csv,.xlsx,.xls" onchange="importLocalFile(this)" />
+
+    <div class="info-label">GitHub meta.json URL (100 müşderi üçin iň çalt)</div>
+    <input id="metaUrlInput" class="field" type="url" placeholder="https://raw.githubusercontent.com/USER/REPO/main/meta.json" />
+
+    <div class="info-label">Google Drive faýl URL (CSV ýa-da XLSX)</div>
+    <input id="driveUrlInput" class="field" type="url" placeholder="https://drive.google.com/file/d/.../view?usp=sharing" />
     <div class="btn-row" style="margin-bottom:12px;">
-      <button class="btn" onclick="saveCsvUrl()">Salgyny ýatda sakla</button>
-      <button id="refreshBtn" class="btn primary" onclick="refreshFromSheets()">Google Sheets-den täzele</button>
+      <button class="btn" onclick="saveSources()">Salgylary ýatda sakla</button>
+      <button id="refreshBtn" class="btn primary" onclick="refreshCatalog()">Indi täzele</button>
     </div>
     <div id="syncStatus" style="font-size:12px;color:var(--muted);margin-bottom:12px;"></div>
+
     <div class="info-label">Ammardaky harytlar</div>
     <input id="stockSearch" class="field" type="search" placeholder="Ammardan gözle..." oninput="renderAdminStock()" style="margin:6px 0;" />
     <div id="adminStock" style="margin-bottom:14px;max-height:280px;overflow-y:auto;"></div>
+
     <div class="info-label">USD / TMT kursy</div>
     <input id="rateInput" class="field" type="number" step="0.01" />
     <div class="info-label">Salgy</div>
@@ -201,7 +212,8 @@ nav.bottom-nav button.active{color:var(--primary-dark);background:#f0fdfa}
 </div>
 
 <script>
-const DEFAULT_SHEETS_CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQi333--TO1TiVBqn9pZMAu56gGgE4J-zHciNRhV4CFQ5g8oaDdOVDluCnessc-6-itwDz5typxWV4i/pub?gid=761711274&single=true&output=csv"; // Publish to web -> CSV salgysyny şu ýere goýuň
+const DEFAULT_META_URL = ""; // meselem: https://raw.githubusercontent.com/USER/abe-catalog/main/meta.json
+const DEFAULT_DRIVE_URL = ""; // Google Drive paýlaşma salgysyny şu ýere goýuň
 const DEFAULT_ADMIN_CODE = "1234"; // Ilkinji girişden soň admin panelinde üýtgediň!
 const STORAGE_KEY = "abe_tehnika_state_v1";
 const DEFAULT_PRODUCTS = [
@@ -213,16 +225,16 @@ const DEFAULT_PRODUCTS = [
 ];
 let state = {
   displayMode:"TMT", activeCategory:"Hemmesi", products:DEFAULT_PRODUCTS, cart:{},
-  csvUrl:DEFAULT_SHEETS_CSV_URL, lastSync:"", adminCode:DEFAULT_ADMIN_CODE, knownIds:null, newMap:{},
+  metaUrl:DEFAULT_META_URL, driveUrl:DEFAULT_DRIVE_URL, catalogVersion:null,
+  lastSync:"", adminCode:DEFAULT_ADMIN_CODE, knownIds:null, newMap:{},
   settings:{address:"Türkmenabat şäheri",hours:"Her gün: 08:00 – 18:00",rate:19.5}
 };
 
-// XSS-den goranmak üçin: HTML we atribut belgilerini ekranlaýar
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-let isAdmin=false; // diňe admin giren wagty true, sahypa täzelenende ýene false
+let shown=40;const PAGE=40;
+let isAdmin=false;
 function $(id){return document.getElementById(id)}
 function findProduct(id){return state.products.find(p=>p.id===id)}
-// Täze haryt: status "Täze" bolsa ýa-da soňky 7 günde goşulan bolsa
 function isNew(p){
   if(/^(täze|taze|new)$/i.test(p.status||""))return true;
   const t=(state.newMap||{})[p.id];
@@ -235,7 +247,10 @@ function loadState(){
     const raw=localStorage.getItem(STORAGE_KEY);
     if(raw){
       const s=JSON.parse(raw);
-      state={...state,...s,settings:{...state.settings,...(s.settings||{})},
+      state={...state,...s,
+        metaUrl: s.metaUrl ?? DEFAULT_META_URL,
+        driveUrl: s.driveUrl ?? s.csvUrl ?? DEFAULT_DRIVE_URL,
+        settings:{...state.settings,...(s.settings||{})},
         products:Array.isArray(s.products)&&s.products.length?s.products:DEFAULT_PRODUCTS,
         cart:s.cart&&typeof s.cart==="object"?s.cart:{}};
     }
@@ -246,7 +261,7 @@ function saveState(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(state))
 function showToast(msg){
   const el=$("toast");el.textContent=msg;el.classList.remove("hidden");
   clearTimeout(window.__toastTimer);
-  window.__toastTimer=setTimeout(()=>el.classList.add("hidden"),2400);
+  window.__toastTimer=setTimeout(()=>el.classList.add("hidden"),2600);
 }
 function formatPrice(usd){
   const rate=Number(state.settings.rate)||19.5;
@@ -274,7 +289,7 @@ function renderCategories(){
 }
 $("catBar").addEventListener("click",e=>{
   const b=e.target.closest(".cat-btn");if(!b)return;
-  state.activeCategory=b.dataset.cat;renderCategories();renderProducts();
+  state.activeCategory=b.dataset.cat;shown=PAGE;renderCategories();renderProducts();
 });
 $("productGrid").addEventListener("click",e=>{
   const b=e.target.closest(".add-btn");
@@ -292,7 +307,8 @@ function renderProducts(){
     const okQ=!q||p.name.toLowerCase().includes(q)||(p.category||"").toLowerCase().includes(q);
     return okCat&&okQ;
   });
-  $("productGrid").innerHTML=list.map(p=>{
+  const total=list.length;
+  $("productGrid").innerHTML=list.slice(0,shown).map(p=>{
     const ok=inStock(p);
     return `<div class="prod">
       <img class="prod-img" src="${esc(p.image)}" alt="${esc(p.name)}" loading="lazy" onerror="this.style.visibility='hidden'" />
@@ -302,6 +318,9 @@ function renderProducts(){
       <button class="add-btn" data-id="${esc(p.id)}" ${ok?"":"disabled"}>${ok?"+ Sebede goş":"Ammarda ýok"}</button>
     </div>`;
   }).join("")||"<p>Haryt tapylmady.</p>";
+  const more=$("moreBtn");
+  more.classList.toggle("hidden",total<=shown);
+  more.textContent="Ýene görkez (galan: "+(total-shown)+")";
 }
 
 function addToCart(id){
@@ -394,12 +413,13 @@ function checkAdminPass(){
   if($("adminPassInput").value===(state.adminCode||DEFAULT_ADMIN_CODE)){
     closeModal("adminLoginModal");
     if(!isAdmin){isAdmin=true;renderProducts()}
-    $("csvUrlInput").value=state.csvUrl||"";
+    $("metaUrlInput").value=state.metaUrl||"";
+    $("driveUrlInput").value=state.driveUrl||"";
     $("rateInput").value=state.settings.rate;
     $("addressInput").value=state.settings.address;
     $("hoursInput").value=state.settings.hours;
     $("newCodeInput").value="";
-    $("syncStatus").textContent=state.lastSync?"Soňky täzelenme: "+state.lastSync:"Entek Google Sheets-den täzelenmedi. Oflaýn sanaw görkezilýär.";
+    $("syncStatus").textContent=state.lastSync?"Soňky täzelenme: "+state.lastSync:"Entek täzelenmedi. Oflaýn sanaw görkezilýär.";
     renderAdminStock();
     $("adminModal").classList.remove("hidden");
   }else showToast("Nädogry kod");
@@ -416,7 +436,12 @@ function renderAdminStock(){
       return `<div class="stock-row ${cls}" onclick="this.classList.toggle('open')"><span>${esc(p.name)}</span><b>${q<=0?"Ýok":q+" sany"}</b></div>`;
     }).join("");
 }
-function saveCsvUrl(){state.csvUrl=($("csvUrlInput").value||"").trim();saveState();showToast("CSV salgysy ýatda saklandy")}
+function saveSources(){
+  state.metaUrl=($("metaUrlInput").value||"").trim();
+  state.driveUrl=($("driveUrlInput").value||"").trim();
+  saveState();
+  showToast("Salgylar ýatda saklandy");
+}
 function saveSettings(){
   state.settings.rate=Number($("rateInput").value)||19.5;
   state.settings.address=($("addressInput").value||"").trim()||"Türkmenabat şäheri";
@@ -432,7 +457,6 @@ function applySettingsUI(){
   $("hoursText").textContent=state.settings.hours;
 }
 
-// Dogry CSV parser: dyrnak içindäki otur, \n we "" belgilerini goldaýar
 function parseCsvRows(text){
   const rows=[];let row=[],f="",q=false;
   text=text.replace(/^\uFEFF/,"");
@@ -453,17 +477,16 @@ function parseCsvRows(text){
   row.push(f);if(row.some(x=>x.trim()))rows.push(row);
   return rows;
 }
-function parseCsv(text){
-  const rows=parseCsvRows(text);
-  if(rows.length<2)return [];
-  const h=rows[0].map(x=>x.trim().toLowerCase());
+function rowsToProducts(rows){
+  if(!rows||rows.length<2)return [];
+  const h=rows[0].map(x=>String(x??"").trim().toLowerCase());
   return rows.slice(1).map((cols,idx)=>{
-    const r={};h.forEach((k,i)=>r[k]=(cols[i]??"").trim());
+    const r={};h.forEach((k,i)=>r[k]=String(cols[i]??"").trim());
     return {
       id:r.id||"item-"+idx,
       name:r.name||r["harydyň ady"]||"",
       category:r.category||r["kategoriýa"]||"Beýleki",
-      priceUsd:Number((r.price_usd||r.price||r["bahasy usd"]||"0").replace(",","."))||0,
+      priceUsd:Number(String(r.price_usd||r.price||r["bahasy usd"]||"0").replace(",","."))||0,
       qty:Number(r.qty||r.sany)||0,
       image:r.image||r["surat url"]||"",
       status:r.status||"Bar",
@@ -471,37 +494,138 @@ function parseCsv(text){
     };
   }).filter(p=>p.name&&!p.hide);
 }
-async function refreshFromSheets(){
-  const inp=$("csvUrlInput");
-  if(inp&&inp.value.trim()){state.csvUrl=inp.value.trim();saveState()}
-  const url=(state.csvUrl||DEFAULT_SHEETS_CSV_URL||"").trim();
-  if(!url){showToast("CSV salgysy girizilmedik");return}
-  const btn=$("refreshBtn"),hb=$("hdrRefreshBtn");btn.disabled=hb.disabled=true;btn.textContent=hb.textContent="Täzelenýär...";
+function parseCsv(text){return rowsToProducts(parseCsvRows(text))}
+
+function applyImportedProducts(items,sourceLabel){
+  let added=0;
+  if(Array.isArray(state.knownIds)){
+    const old=new Set(state.knownIds);
+    const fresh=items.filter(p=>!old.has(p.id));
+    if(fresh.length<=30){fresh.forEach(p=>{state.newMap[p.id]=Date.now()});added=fresh.length}
+  }
+  state.knownIds=items.map(p=>p.id);
+  state.products=items;
+  state.lastSync=new Date().toLocaleString("tk-TM");
+  saveState();renderCategories();renderProducts();renderCart();updateCartUI();
+  if($("syncStatus"))$("syncStatus").textContent=sourceLabel+": "+state.lastSync;
+  renderAdminStock();
+  showToast(added?added+" täze haryt goşuldy":items.length+" haryt täzelendi");
+}
+
+async function importLocalFile(input){
+  const file=input.files&&input.files[0];
+  if(!file)return;
   try{
-    const res=await fetch(url,{cache:"no-store"});
-    if(!res.ok)throw new Error("HTTP "+res.status);
-    const items=parseCsv(await res.text());
-    if(!items.length){showToast("CSV boş ýa-da sütün atlary nädogry (id,name,category,price_usd,qty,image,status)");return}
-    let added=0;
-    if(Array.isArray(state.knownIds)){
-      const old=new Set(state.knownIds);
-      items.forEach(p=>{if(!old.has(p.id)){state.newMap[p.id]=Date.now();added++}});
+    let items=[];
+    if(/\.csv$/i.test(file.name)){
+      items=parseCsv(await file.text());
+    }else if(/\.(xlsx|xls)$/i.test(file.name)){
+      if(typeof XLSX==="undefined"){showToast("Excel okamak üçin XLSX kitaphanasy gerek");return}
+      const wb=XLSX.read(await file.arrayBuffer(),{type:"array"});
+      const sheet=wb.Sheets[wb.SheetNames[0]];
+      const rows=XLSX.utils.sheet_to_json(sheet,{header:1,defval:""});
+      items=rowsToProducts(rows);
+    }else{showToast("Diňe .csv, .xlsx ýa-da .xls faýl goldanýar");return}
+
+    if(!items.length){showToast("Faýl boş ýa-da sütün atlary nädogry");return}
+    applyImportedProducts(items,"Faýldan täzelendi ("+file.name+")");
+  }catch(e){showToast("Faýly okap bolmady")}
+  finally{input.value=""}
+}
+
+function normalizeDriveUrl(url){
+  url=(url||"").trim();
+  const m=url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+  if(m&&m[1])return `https://drive.google.com/uc?export=download&id=${m[1]}`;
+  const idMatch=url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if(url.includes("drive.google.com")&&idMatch&&idMatch[1])return `https://drive.google.com/uc?export=download&id=${idMatch[1]}`;
+  return url;
+}
+
+function parseJsonProducts(json){
+  const arr=Array.isArray(json)?json:(json.products||[]);
+  return arr.map((p,idx)=>({
+    id:String(p.id||"item-"+idx),
+    name:String(p.name||"").trim(),
+    category:String(p.category||"Beýleki").trim(),
+    priceUsd:Number(p.priceUsd??p.price_usd??p.price??0)||0,
+    qty:Number(p.qty??0)||0,
+    image:String(p.image||"").trim(),
+    status:String(p.status||"Bar").trim()
+  })).filter(p=>p.name);
+}
+
+async function refreshCatalog(){
+  const mInp=$("metaUrlInput"),dInp=$("driveUrlInput");
+  if(mInp&&mInp.value.trim())state.metaUrl=mInp.value.trim();
+  if(dInp&&dInp.value.trim())state.driveUrl=dInp.value.trim();
+  saveState();
+
+  const metaUrl=(state.metaUrl||DEFAULT_META_URL||"").trim();
+  const driveUrl=(state.driveUrl||DEFAULT_DRIVE_URL||"").trim();
+  if(!metaUrl&&!driveUrl){showToast("GitHub meta.json ýa-da Drive salgysy girizilmedik");return}
+
+  const btn=$("refreshBtn"),hb=$("hdrRefreshBtn");
+  btn.disabled=hb.disabled=true;btn.textContent=hb.textContent="Täzelenýär...";
+  try{
+    let targetUrl=normalizeDriveUrl(driveUrl);
+    let sourceLabel="Google Drive-dan täzelendi";
+
+    if(metaUrl){
+      const mSep=metaUrl.includes("?")?"&":"?";
+      const mRes=await fetch(metaUrl+mSep+"_t="+Date.now(),{cache:"no-store"});
+      if(!mRes.ok)throw new Error("META HTTP "+mRes.status);
+      const meta=await mRes.json();
+      if(meta.version&&meta.version===state.catalogVersion&&state.products.length){
+        state.lastSync=new Date().toLocaleString("tk-TM");
+        saveState();
+        if($("syncStatus"))$("syncStatus").textContent="Iň täze wersiýa (v"+meta.version+"): "+state.lastSync;
+        showToast("Sanaw eýýäm iň täze");
+        return;
+      }
+      if(meta.url)targetUrl=meta.url;
+      if(meta.version!==undefined)state.catalogVersion=meta.version;
+      sourceLabel="GitHub-dan täzelendi (v"+(meta.version??"")+")";
     }
-    state.knownIds=items.map(p=>p.id);
-    state.products=items;
-    state.lastSync=new Date().toLocaleString("tk-TM");
-    saveState();renderCategories();renderProducts();renderCart();updateCartUI();
-    $("syncStatus").textContent="Soňky täzelenme: "+state.lastSync;
-    renderAdminStock();
-    showToast(added?added+" täze haryt goşuldy":"Bahalar we san täzelendi");
-  }catch(e){showToast("Baglanyşyk ýok — oflaýn sanaw")}
-  finally{btn.disabled=hb.disabled=false;btn.textContent="Google Sheets-den täzele";hb.textContent="↻ Obnowit"}
+
+    const sep=targetUrl.includes("?")?"&":"?";
+    const res=await fetch(targetUrl+sep+"_t="+Date.now(),{cache:"no-store"});
+    if(!res.ok)throw new Error("HTTP "+res.status);
+    const buf=await res.arrayBuffer();
+    const bytes=new Uint8Array(buf);
+    const isZipXlsx=bytes[0]===0x50&&bytes[1]===0x4B;
+
+    let items=[];
+    if(isZipXlsx){
+      if(typeof XLSX==="undefined")throw new Error("XLSX missing");
+      const wb=XLSX.read(buf,{type:"array"});
+      const rows=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:""});
+      items=rowsToProducts(rows);
+    }else{
+      const text=new TextDecoder("utf-8").decode(buf);
+      const trimmed=text.trim();
+      if(trimmed.startsWith("[")||trimmed.startsWith("{")){
+        items=parseJsonProducts(JSON.parse(trimmed));
+      }else{
+        items=parseCsv(text);
+      }
+    }
+
+    if(!items.length){showToast("Faýl boş ýa-da sütün atlary nädogry");return}
+    applyImportedProducts(items,sourceLabel);
+  }catch(e){
+    showToast("Baglanyşyk ýok — oflaýn sanaw");
+  }finally{
+    btn.disabled=hb.disabled=false;
+    btn.textContent="Indi täzele";
+    hb.textContent="↻ Obnowit";
+  }
 }
 function closeModal(id){$(id).classList.add("hidden")}
 
 loadState();
 applySettingsUI();updateModeButtons();renderCategories();renderProducts();updateCartUI();
-if(state.csvUrl||DEFAULT_SHEETS_CSV_URL)refreshFromSheets();
+if((state.metaUrl||DEFAULT_META_URL)||(state.driveUrl||DEFAULT_DRIVE_URL))refreshCatalog();
 </script>
 </body>
 </html>
